@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciamento de Clientes IPTV</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            @apply bg-gray-100 text-gray-800;
+        }
+        .modal {
+            @apply fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center p-4 z-50 transition-opacity duration-300 ease-in-out;
+        }
+        .modal-content {
+            @apply bg-white p-6 rounded-lg shadow-xl w-full max-w-lg transform scale-95 transition-transform duration-300;
+        }
+        .table-container {
+            @apply overflow-x-auto;
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8">
+
+    <!-- Mensagem de Alerta -->
+    <div id="alert-message" class="hidden fixed top-4 left-1/2 transform -translate-x-1/2 bg-green-500 text-white p-3 rounded-lg shadow-lg z-50 text-sm"></div>
+
+    <div class="max-w-7xl mx-auto">
+        <header class="text-center mb-8">
+            <h1 class="text-4xl sm:text-5xl font-bold text-blue-900 mb-2">Gerenciamento de Clientes</h1>
+            <p class="text-md sm:text-lg text-gray-600">
+                Mantenha seus clientes de IPTV organizados e não perca mais nenhuma data de vencimento.
+            </p>
+        </header>
+
+        <div class="mb-6 flex flex-col sm:flex-row items-center justify-between">
+            <button id="add-client-btn" class="bg-blue-600 text-white font-semibold py-2 px-6 rounded-lg shadow-md hover:bg-blue-700 transition duration-300 w-full sm:w-auto mb-4 sm:mb-0">
+                <i class="fas fa-plus mr-2"></i> Adicionar Novo Cliente
+            </button>
+        </div>
+
+        <!-- Tabela de Clientes -->
+        <div class="table-container bg-white rounded-lg shadow-lg p-4">
+            <table class="w-full text-left table-auto">
+                <thead class="bg-gray-200">
+                    <tr class="rounded-t-lg">
+                        <th class="p-3">Nome</th>
+                        <th class="p-3 hidden sm:table-cell">Servidor</th>
+                        <th class="p-3 hidden md:table-cell">Usuário</th>
+                        <th class="p-3 hidden md:table-cell">Senha</th>
+                        <th class="p-3 whitespace-nowrap">Vencimento</th>
+                        <th class="p-3">Status</th>
+                        <th class="p-3 text-center">Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="clients-table-body" class="divide-y divide-gray-200">
+                    <!-- Conteúdo dinâmico aqui -->
+                </tbody>
+            </table>
+            <div id="no-clients-message" class="hidden text-center text-gray-500 py-8">
+                Nenhum cliente cadastrado. Clique em "Adicionar Novo Cliente" para começar.
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Adicionar/Editar Cliente -->
+    <div id="client-modal" class="modal hidden">
+        <div class="modal-content">
+            <h2 id="modal-title" class="text-2xl font-bold mb-4 text-center">Adicionar Cliente</h2>
+            <form id="client-form" class="space-y-4">
+                <input type="hidden" id="client-id">
+                <div>
+                    <label for="client-name" class="block text-sm font-medium text-gray-700">Nome do Cliente</label>
+                    <input type="text" id="client-name" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border" placeholder="Ex: João da Silva" required>
+                </div>
+                <div>
+                    <label for="client-server" class="block text-sm font-medium text-gray-700">Servidor</label>
+                    <input type="text" id="client-server" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border" placeholder="Ex: iptv.seuprovedor.com" required>
+                </div>
+                <div>
+                    <label for="client-user" class="block text-sm font-medium text-gray-700">Usuário</label>
+                    <input type="text" id="client-user" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border" required>
+                </div>
+                <div>
+                    <label for="client-pass" class="block text-sm font-medium text-gray-700">Senha</label>
+                    <input type="text" id="client-pass" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border" required>
+                </div>
+                <div>
+                    <label for="client-date" class="block text-sm font-medium text-gray-700">Data de Vencimento</label>
+                    <input type="date" id="client-date" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border" required>
+                </div>
+                <div>
+                    <label for="client-whatsapp" class="block text-sm font-medium text-gray-700">WhatsApp (com código do país e DDD)</label>
+                    <input type="tel" id="client-whatsapp" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm p-2 border" placeholder="Ex: 5511999999999" required>
+                </div>
+                <div class="flex justify-end space-x-4 mt-4">
+                    <button type="button" id="cancel-btn" class="py-2 px-4 rounded-lg bg-gray-200 text-gray-800 font-semibold hover:bg-gray-300 transition duration-300">Cancelar</button>
+                    <button type="submit" class="py-2 px-4 rounded-lg bg-blue-600 text-white font-semibold hover:bg-blue-700 transition duration-300">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Oculta mensagens de alerta ao carregar a página
+        const alertMessage = document.getElementById('alert-message');
+        function showAlert(message, type = 'success') {
+            alertMessage.textContent = message;
+            alertMessage.classList.remove('hidden', 'bg-red-500', 'bg-green-500');
+            alertMessage.classList.add(type === 'success' ? 'bg-green-500' : 'bg-red-500');
+            alertMessage.classList.add('animate-slide-in-out');
+            setTimeout(() => {
+                alertMessage.classList.add('hidden');
+            }, 3000);
+        }
+
+        const addClientBtn = document.getElementById('add-client-btn');
+        const clientModal = document.getElementById('client-modal');
+        const cancelBtn = document.getElementById('cancel-btn');
+        const clientForm = document.getElementById('client-form');
+        const tableBody = document.getElementById('clients-table-body');
+        const noClientsMessage = document.getElementById('no-clients-message');
+        const modalTitle = document.getElementById('modal-title');
+        
+        // Adiciona um listener para abrir o modal de adicionar cliente
+        addClientBtn.addEventListener('click', () => {
+            modalTitle.textContent = 'Adicionar Cliente';
+            clientForm.reset();
+            clientForm.dataset.mode = 'add';
+            clientModal.classList.remove('hidden');
+        });
+        
+        // Adiciona um listener para fechar o modal
+        cancelBtn.addEventListener('click', () => {
+            clientModal.classList.add('hidden');
+        });
+        
+        // Fecha o modal ao clicar fora dele
+        clientModal.addEventListener('click', (event) => {
+            if (event.target === clientModal) {
+                clientModal.classList.add('hidden');
+            }
+        });
+
+        // Função para carregar clientes do localStorage
+        function loadClients() {
+            try {
+                // Para uma aplicação real, você usaria um banco de dados como o Firestore ou outra solução de backend.
+                // O localStorage é usado aqui para simplificar e manter a funcionalidade em um único arquivo HTML.
+                const clients = JSON.parse(localStorage.getItem('iptvClients')) || [];
+                return clients;
+            } catch (error) {
+                console.error("Erro ao carregar clientes do localStorage: ", error);
+                return [];
+            }
+        }
+        
+        // Função para salvar clientes no localStorage
+        function saveClients(clients) {
+            try {
+                localStorage.setItem('iptvClients', JSON.stringify(clients));
+            } catch (error) {
+                console.error("Erro ao salvar clientes no localStorage: ", error);
+            }
+        }
+
+        // Função para calcular os dias até o vencimento
+        function getDaysUntilExpiration(date) {
+            const today = new Date();
+            const expirationDate = new Date(date);
+            const timeDiff = expirationDate.getTime() - today.getTime();
+            return Math.ceil(timeDiff / (1000 * 3600 * 24));
+        }
+
+        // Função para renderizar a tabela de clientes
+        function renderClients() {
+            const clients = loadClients();
+            tableBody.innerHTML = '';
+            
+            if (clients.length === 0) {
+                noClientsMessage.classList.remove('hidden');
+                return;
+            } else {
+                noClientsMessage.classList.add('hidden');
+            }
+
+            clients.sort((a, b) => new Date(a.expiration) - new Date(b.expiration));
+
+            clients.forEach((client, index) => {
+                const daysUntilExpiration = getDaysUntilExpiration(client.expiration);
+                let statusText = '';
+                let statusColor = '';
+
+                if (daysUntilExpiration <= 0) {
+                    statusText = 'VENCIDO';
+                    statusColor = 'bg-red-500 text-white';
+                } else if (daysUntilExpiration === 1) {
+                    statusText = 'Vence AMANHÃ';
+                    statusColor = 'bg-yellow-500 text-gray-800';
+                } else if (daysUntilExpiration <= 7) {
+                    statusText = `Vence em ${daysUntilExpiration} dias`;
+                    statusColor = 'bg-yellow-300 text-gray-800';
+                } else {
+                    statusText = 'Ativo';
+                    statusColor = 'bg-green-500 text-white';
+                }
+                
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-gray-50';
+                tr.innerHTML = `
+                    <td class="p-3 font-semibold">${client.name}</td>
+                    <td class="p-3 hidden sm:table-cell">${client.server}</td>
+                    <td class="p-3 hidden md:table-cell">${client.user}</td>
+                    <td class="p-3 hidden md:table-cell">${client.password}</td>
+                    <td class="p-3">${new Date(client.expiration).toLocaleDateString('pt-BR')}</td>
+                    <td class="p-3"><span class="px-2 py-1 rounded-full text-xs font-semibold ${statusColor}">${statusText}</span></td>
+                    <td class="p-3 text-center whitespace-nowrap">
+                        <a href="https://wa.me/${client.whatsapp}" target="_blank" class="text-green-600 hover:text-green-800 mx-1" title="Conversar no WhatsApp">
+                            <i class="fab fa-whatsapp text-lg"></i>
+                        </a>
+                        <button onclick="editClient(${index})" class="text-blue-600 hover:text-blue-800 mx-1" title="Editar">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button onclick="deleteClient(${index})" class="text-red-600 hover:text-red-800 mx-1" title="Excluir">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                `;
+                tableBody.appendChild(tr);
+            });
+        }
+
+        // Função para lidar com o envio do formulário (Adicionar/Editar)
+        clientForm.addEventListener('submit', (event) => {
+            event.preventDefault();
+            const clients = loadClients();
+            const client = {
+                name: document.getElementById('client-name').value,
+                server: document.getElementById('client-server').value,
+                user: document.getElementById('client-user').value,
+                password: document.getElementById('client-pass').value,
+                expiration: document.getElementById('client-date').value,
+                whatsapp: document.getElementById('client-whatsapp').value.replace(/\D/g, '')
+            };
+            
+            const mode = clientForm.dataset.mode;
+            if (mode === 'add') {
+                clients.push(client);
+                showAlert('Cliente adicionado com sucesso!');
+            } else if (mode === 'edit') {
+                const id = document.getElementById('client-id').value;
+                clients[id] = client;
+                showAlert('Cliente atualizado com sucesso!');
+            }
+            
+            saveClients(clients);
+            clientModal.classList.add('hidden');
+            renderClients();
+        });
+        
+        // Função para editar cliente
+        function editClient(index) {
+            const clients = loadClients();
+            const client = clients[index];
+            
+            modalTitle.textContent = 'Editar Cliente';
+            document.getElementById('client-name').value = client.name;
+            document.getElementById('client-server').value = client.server;
+            document.getElementById('client-user').value = client.user;
+            document.getElementById('client-pass').value = client.password;
+            document.getElementById('client-date').value = client.expiration;
+            document.getElementById('client-whatsapp').value = client.whatsapp;
+            document.getElementById('client-id').value = index;
+            
+            clientForm.dataset.mode = 'edit';
+            clientModal.classList.remove('hidden');
+        }
+
+        // Função para excluir cliente
+        function deleteClient(index) {
+            const clients = loadClients();
+            clients.splice(index, 1);
+            saveClients(clients);
+            renderClients();
+            showAlert('Cliente excluído com sucesso!');
+        }
+
+        // Renderiza a tabela inicial ao carregar a página
+        window.onload = renderClients;
+    </script>
+</body>
+</html>
